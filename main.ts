@@ -1,12 +1,19 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Tidewater Curling Club — a complete curling match on a frozen harbour at dawn, under the
+// aurora beside a sweeping lighthouse beam. Four ends, eight stones a side, hammer, the
+// hog-line rule, blank ends, and real scoring: only the side holding shot stone counts.
+// Aim with the mouse, set power and spin, deliver, then hold to sweep — a swept stone runs
+// farther and straighter while a glossy brush trail polishes the ice behind it. Draw to the
+// button, lay a guard, or throw takeout weight and smash theirs out of the house. The Amber
+// Lantern AI skip reads the house and searches hundreds of simulated draws, guards and
+// takeouts before calling each shot (three difficulties), or play 2-player hot-seat.
+// Plain canvas and a pure physics module (game/src/physics.js) shared by the game, the AI,
+// the trajectory preview and the tests — no libraries and no network request, so the game/
+// folder loads offline in a desktop browser from game/index.html and its ES modules.
+//
+// This entrypoint (Node 22, standard library only) hands the game in: it copies game/ and
+// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary
+// the judge reads, with the vendored make.fun library under vendor/. The four screenshots in
+// screenshots/ (the first by name is the cover) are real Chromium renders of the game.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -21,6 +28,15 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Tidewater's own announcement, printed once the dossier is safely written below, and the
+// harbour gate check: without game/index.html there is no sheet to play on, so fail loudly
+// here with a plain message instead of handing in an empty harbour.
+const ENTRY_TITLE = 'Tidewater Curling Club — sweep the dawn final home';
+if (!existsSync(join(here, 'game', 'index.html'))) {
+  console.error(`${ENTRY_TITLE}: game/index.html is missing beside main.ts — nothing to hand in.`);
+  process.exit(1);
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -43,6 +59,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`${ENTRY_TITLE}: dossier.json written to ${join(out, 'dossier.json')}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
