@@ -117,6 +117,10 @@ function finishShot() {
     s.out = true; say('Hogged — the stone never crossed the hog line and is pulled.', 2.6);
   }
   const sc = scoreEnd(G.stones);
+  if (s && !s.out && distToButton(s) < 1.15) {
+    say(`🎯 On the button! ${distToButton(s).toFixed(2)} from dead centre.`, 3);
+    burst(px(s.x), py(s.y), '#ffe9a3', 36);
+  }
   logLine(`${G.lastShot} → ${sc.team === -1 ? 'house empty' : `${TEAMS[sc.team].short} lying ${sc.points}`}`);
   G.activeId = -1; G.sweeping = false;
   if (currentTeamDone()) return finishEnd();
@@ -580,6 +584,16 @@ function update(dt) {
     if (G.aiTimer <= 0) { const s = aiChooseShot(); throwStone(1, s.angle, s.power, s.spin); }
   }
   if (G.mode === 'sliding') {
+    // The AI skip sweeps her own stone when it is dying short of the house,
+    // and leaves it alone when it is hot — same judgement the player makes.
+    if (!G.twoPlayer && G.turn === 1) {
+      const st = G.stones[G.activeId];
+      if (st && st.moving) {
+        const speed = Math.hypot(st.vx, st.vy);
+        const need = st.x < SHEET.houseX - 4 && speed < 5.2 && G.shotKind !== 'takeout';
+        G.sweepHeld = need;
+      } else G.sweepHeld = false;
+    }
     G.sweeping = G.sweepHeld;
     const steps = Math.max(1, Math.round(dt / (1 / 240)));
     for (let i = 0; i < steps; i++) {
